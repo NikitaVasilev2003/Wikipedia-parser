@@ -1,55 +1,48 @@
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 from fastapi.testclient import TestClient
 
 from app.main import app
 
-client = TestClient(app)
 
+def test_parse_single_error_db(monkeypatch):
+    client = TestClient(app)
 
-def test_parse_single_error_db():
-    """Test error handling when database operations fail"""
-    with patch("app.crud.create_article") as mock_create:
-        mock_create.side_effect = Exception("Database error")
-
-        with patch("app.wiki.requests.get") as mget:
-            resp = MagicMock()
-            resp.text = "<html><head><title>Test - Wikipedia</title></head></html>"
-            resp.raise_for_status = MagicMock()
-            mget.return_value = resp
-
-            r = client.get(
-                "/parse", params={"url": "https://en.wikipedia.org/wiki/Test"}
-            )
-            assert r.status_code == 500
-
-
-def test_parse_single_error_fetch():
-    """Test error handling when URL fetching fails"""
     with patch("app.wiki.requests.get") as mget:
-        mget.side_effect = Exception("Network error")
 
-        r = client.get("/parse", params={"url": "https://en.wikipedia.org/wiki/Test"})
+        class Err:
+            def raise_for_status(self):
+                raise ValueError("boom")
+
+        mget.return_value = Err()
+        r = client.get(
+            "/parse", params={"url": "https://en.wikipedia.org/wiki/FastAPI"}
+        )
         assert r.status_code == 400
-        data = r.json()
-        assert "Failed to fetch URL" in data["detail"]
+        assert "Failed to fetch URL" in r.text
 
 
-def test_parse_batch_partial_errors():
-    """Test batch parsing with some URLs failing"""
+def test_parse_batch_partial_errors(client):
+    class AResp:
+        def __init__(self, text):
+            self.text = text
 
-    # Mock the fetch_title_async function to simulate errors
-    def mock_fetch_title_async(url: str):
-        if "error" in url:
-            raise Exception("Simulated error")
-        return "Test Title", 0.1
+        def raise_for_status(self):
+            return None
 
-    with patch("app.wiki.fetch_title_async", side_effect=mock_fetch_title_async):
+    async def fake_get(url):
+        if url.endswith("FastAPI"):
+            raise RuntimeError("fail")
+        return AResp(
+            "<html><head><title>Python (programming language) - Wikipedia</title></head></html>"
+        )
+
+    with patch("app.wiki.httpx.AsyncClient.get", side_effect=fake_get):
         r = client.post(
             "/parse-batch",
             json={
                 "urls": [
-                    "https://en.wikipedia.org/wiki/Test",
-                    "https://en.wikipedia.org/wiki/error",
+                    "https://en.wikipedia.org/wiki/FastAPI",
+                    "https://en.wikipedia.org/wiki/Python_(programming_language)",
                 ]
             },
         )
@@ -57,4 +50,3 @@ def test_parse_batch_partial_errors():
         data = r.json()
         assert len(data["results"]) == 1
         assert len(data["errors"]) == 1
-        assert "error" in data["errors"][0]

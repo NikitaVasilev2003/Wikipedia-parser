@@ -49,7 +49,14 @@ def db_session(connection):
 def client(db_session, monkeypatch):
     # Create a test app with mocked lifespan to avoid real DB connections
     from fastapi import FastAPI
-    from app.main import parse_single, parse_batch, list_all
+    from app.main import (
+        parse_single,
+        parse_batch,
+        list_all,
+        parse_single_download,
+        parse_batch_download,
+        list_all_download,
+    )
 
     async def mock_lifespan(app):
         yield
@@ -58,6 +65,11 @@ def client(db_session, monkeypatch):
     test_app.add_api_route("/parse", parse_single, methods=["GET"])
     test_app.add_api_route("/parse-batch", parse_batch, methods=["POST"])
     test_app.add_api_route("/articles", list_all, methods=["GET"])
+    test_app.add_api_route("/parse/download", parse_single_download, methods=["GET"])
+    test_app.add_api_route(
+        "/parse-batch/download", parse_batch_download, methods=["POST"]
+    )
+    test_app.add_api_route("/articles/download", list_all_download, methods=["GET"])
 
     def override_get_db():
         try:
