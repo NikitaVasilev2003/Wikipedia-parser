@@ -29,10 +29,13 @@ def parse_single(
     except Exception as e:  # requests errors, etc.
         raise HTTPException(status_code=400, detail=f"Failed to fetch URL: {e}")
 
-    article = crud.create_article(
-        db, title=title or "", url=url, duration_seconds=duration
-    )
-    return article
+    try:
+        article = crud.create_article(
+            db, title=title or "", url=url, duration_seconds=duration
+        )
+        return article
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database error: {e}")
 
 
 @app.post("/parse-batch", response_model=BatchOut)
