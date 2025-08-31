@@ -1,19 +1,30 @@
-from datetime import datetime, timezone
-from sqlalchemy import String, Integer, DateTime, Float
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
-from .database import Base
+from .config import settings
 
 
-class Article(Base):
-    __tablename__ = "articles"
+class Base(DeclarativeBase):
+    pass
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
-    title: Mapped[str] = mapped_column(String(512), nullable=False)
-    url: Mapped[str] = mapped_column(String(2048), nullable=False)
-    duration_seconds: Mapped[float] = mapped_column(Float, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=False),
-        default=lambda: datetime.now(timezone.utc),
-        nullable=False,
-    )
+
+def get_engine():
+    return create_engine(settings.database_url, echo=False, pool_pre_ping=True)
+
+
+engine = get_engine()
+SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db() -> None:
+    from .models import Article  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)

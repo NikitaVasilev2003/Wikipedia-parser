@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import datetime, timezone
 from sqlalchemy import String, Integer, DateTime, Float
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -13,5 +13,7 @@ class Article(Base):
     url: Mapped[str] = mapped_column(String(2048), nullable=False)
     duration_seconds: Mapped[float] = mapped_column(Float, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=False), default=lambda: datetime.now(UTC), nullable=False
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        nullable=False,
     )
