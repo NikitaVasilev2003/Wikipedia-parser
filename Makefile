@@ -16,10 +16,13 @@ help:
 	@echo "  test-cov   - Run tests with detailed coverage report"
 	@echo "  clean      - Remove all containers, images, and volumes"
 	@echo "  install-dev - Install development dependencies with Poetry"
+APPLICATION_NAME = app.main
 
 # Docker commands
 build:
 	docker compose build
+run:  ##@Application Run application server
+	poetry run python3 -m $(APPLICATION_NAME)
 
 up:
 	docker compose up -d
