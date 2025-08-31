@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, Query, HTTPException
 from sqlalchemy.orm import Session
-from typing import List
+from typing import List, Union
 import asyncio
 
 from .database import get_db, init_db
@@ -37,21 +37,20 @@ def parse_single(
 
 @app.post("/parse-batch", response_model=BatchOut)
 async def parse_batch(payload: BatchIn, db: Session = Depends(get_db)):
-    results: List[ArticleOut] = []
-    errors: List[str] = []
-
-    async def process(url: str):
-        nonlocal results, errors
+    async def process(url: str) -> tuple[Union[ArticleOut, None], Union[str, None]]:
         try:
             title, duration = await fetch_title_async(url)
             article = crud.create_article(
                 db, title=title or "", url=url, duration_seconds=duration
             )
-            results.append(article)
+            return article, None
         except Exception as e:
-            errors.append(f"{url}: {e}")
+            return None, f"{url}: {e}"
 
-    await asyncio.gather(*(process(str(url)) for url in payload.urls))
+    processed = await asyncio.gather(*(process(str(url)) for url in payload.urls))
+
+    results = [p[0] for p in processed if p[0] is not None]
+    errors = [p[1] for p in processed if p[1] is not None]
 
     return BatchOut(results=results, errors=errors)
 
