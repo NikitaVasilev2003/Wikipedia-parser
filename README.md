@@ -65,7 +65,7 @@ source $(poetry env info --path)/bin/activate
 
 ### Запуск в Docker
 
-#### С Makefile (рекомендуется)
+#### Работа с Makefile
 ```bash
 # Показать все доступные команды
 make help
