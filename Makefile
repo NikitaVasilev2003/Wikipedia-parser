@@ -54,6 +54,8 @@ test:
 
 test-cov:
 	poetry run pytest --cov=app --cov-report=term-missing
+test-cov-html:
+	poetry run pytest --cov=app --cov-report=html
 
 # Development commands
 install-dev:
