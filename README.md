@@ -20,7 +20,7 @@ git checkout -b feature/your-feature-name
 
 # 4. Активируйте окружение
 source $(poetry env info --path)/bin/activate
-
+```
 **Примечание:** Убедитесь, что у вас установлен Python 3.12. Если нет, используйте `poetry env use python3.12` перед `poetry install`.
 
 ### Стек
